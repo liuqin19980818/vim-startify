@@ -484,6 +484,11 @@ function! startify#keep_alive() abort
   if tabpagenr('$') != 1 || winnr('$') != 1
     return
   endif
+  " Closing the Startify screen itself (or a special window such as a
+  " sidebar) is a real quit, not an attempt to close a file window.
+  if &filetype ==# 'startify' || &buftype !=# ''
+    return
+  endif
   if &modified && !&hidden
     return
   endif

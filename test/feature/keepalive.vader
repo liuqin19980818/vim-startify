@@ -32,3 +32,18 @@ Execute (keep_alive does nothing when another window exists):
   AssertEqual g:count, winnr('$')
   AssertEqual 1, tabpagenr('$')
   close!
+
+Execute (keep_alive does nothing in the Startify buffer):
+  Startify
+  let g:tabs = tabpagenr('$')
+  call startify#keep_alive()
+  AssertEqual g:tabs, tabpagenr('$')
+  AssertEqual 'startify', &filetype
+
+Execute (keep_alive does nothing in a special buffer):
+  enew!
+  setlocal buftype=nofile
+  let g:tabs = tabpagenr('$')
+  call startify#keep_alive()
+  AssertEqual g:tabs, tabpagenr('$')
+  setlocal buftype=
