@@ -399,31 +399,60 @@ function! startify#debug()
     call s:warn('This is no Startify buffer!')
   endif
 endfunction
-
 " Function: #open_buffers {{{1
+" modified by liuqin19980818 2024-10-01 begin
+" function! startify#open_buffers(...) abort
+"   if exists('a:1')  " used in mappings
+"     let entry = b:startify.entries[a:1]
+"     if !empty(s:batchmode) && entry.type == 'file'
+"       call startify#set_mark(s:batchmode, a:1)
+"     else
+"       call s:open_buffer(entry)
+"     endif
+"     return
+"   endif
+" 
+"   let marked = filter(copy(b:startify.entries), 'v:val.marked')
+"   if empty(marked)  " open current entry
+"     call s:open_buffer(b:startify.entries[line('.')])
+"     return
+"   endif
+" 
+"   enew
+"   setlocal nobuflisted
+" 
+"   " Open all marked entries.
+"   for entry in sort(values(marked), 's:sort_by_tick')
+"     call s:open_buffer(entry)
+"   endfor
+" 
+"   wincmd =
+" 
+"   if exists('#User#StartifyAllBuffersOpened')
+"     doautocmd <nomodeline> User StartifyAllBuffersOpened
+"   endif
+" endfunction
 function! startify#open_buffers(...) abort
   if exists('a:1')  " used in mappings
     let entry = b:startify.entries[a:1]
     if !empty(s:batchmode) && entry.type == 'file'
       call startify#set_mark(s:batchmode, a:1)
     else
-      call s:open_buffer(entry)
+      " 使用 tabnew 打开缓冲区
+      execute 'tabnew ' . entry.path
     endif
     return
   endif
 
   let marked = filter(copy(b:startify.entries), 'v:val.marked')
   if empty(marked)  " open current entry
-    call s:open_buffer(b:startify.entries[line('.')])
+    execute 'tabnew ' . b:startify.entries[line('.')].path
     return
   endif
 
-  enew
-  setlocal nobuflisted
-
-  " Open all marked entries.
+  " Open all marked entries in new tabs.
   for entry in sort(values(marked), 's:sort_by_tick')
-    call s:open_buffer(entry)
+    execute 'tabnew ' . entry.path
   endfor
 
   wincmd =
@@ -432,6 +461,7 @@ function! startify#open_buffers(...) abort
     doautocmd <nomodeline> User StartifyAllBuffersOpened
   endif
 endfunction
+" modified by liuqin19980818 2024-10-01 end
 
 " Function: #pad {{{1
 function! startify#pad(lines) abort
