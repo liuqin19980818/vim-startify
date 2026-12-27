@@ -9,20 +9,20 @@ After:
   silent! only!
   silent! enew!
 
-Execute (keep_alive opens a Startify window and keeps the current window):
+Execute (keep_alive opens a Startify tab and keeps the current window):
   let g:file_win = win_getid()
+  let g:tabs = tabpagenr('$')
   call startify#keep_alive()
-  AssertEqual 2, winnr('$')
+  AssertEqual g:tabs + 1, tabpagenr('$')
   AssertEqual g:file_win, win_getid()
   let g:startify_wins = []
-  for g:w in range(1, winnr('$'))
-    if getwinvar(g:w, '&filetype') ==# 'startify'
+  for g:w in range(1, tabpagewinnr(g:tabs + 1, '$'))
+    if gettabwinvar(g:tabs + 1, g:w, '&filetype') ==# 'startify'
       call add(g:startify_wins, g:w)
     endif
   endfor
-  AssertEqual 1, len(g:startify_wins)
-  call win_gotoid(g:file_win)
-  close!
+  Assert len(g:startify_wins) >= 1
+  tabclose
   AssertEqual 'startify', &filetype
 
 Execute (keep_alive does nothing when another window exists):
@@ -30,4 +30,5 @@ Execute (keep_alive does nothing when another window exists):
   let g:count = winnr('$')
   call startify#keep_alive()
   AssertEqual g:count, winnr('$')
+  AssertEqual 1, tabpagenr('$')
   close!

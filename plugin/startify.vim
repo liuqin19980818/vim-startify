@@ -19,7 +19,7 @@ augroup startify
   autocmd VimEnter    * nested call s:on_vimenter()
   autocmd VimLeavePre * nested call s:on_vimleavepre()
   autocmd BufWritePost * call s:on_bufwritepost(expand('<afile>:p'))
-  autocmd QuitPre     * call s:on_quitpre()
+  autocmd QuitPre     * nested call s:on_quitpre()
   autocmd QuickFixCmdPre  *vimgrep* let g:startify_locked = 1
   autocmd QuickFixCmdPost *vimgrep* let g:startify_locked = 0
 augroup END

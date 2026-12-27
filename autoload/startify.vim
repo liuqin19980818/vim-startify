@@ -489,13 +489,16 @@ function! startify#keep_alive() abort
   endif
   if exists('*win_getid') && exists('*win_gotoid')
     let l:winid = win_getid()
-    new
+    tabnew
     call startify#insane_in_the_membrane(0)
     call win_gotoid(l:winid)
   else
-    new
+    let l:tab = tabpagenr()
+    let l:win = winnr()
+    tabnew
     call startify#insane_in_the_membrane(0)
-    wincmd p
+    execute 'tabnext ' . l:tab
+    execute l:win . 'wincmd w'
   endif
 endfunction
 
