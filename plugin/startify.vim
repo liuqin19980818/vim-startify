@@ -20,6 +20,7 @@ augroup startify
   autocmd VimLeavePre * nested call s:on_vimleavepre()
   autocmd BufWritePost * call s:on_bufwritepost(expand('<afile>:p'))
   autocmd QuitPre     * nested call s:on_quitpre()
+  autocmd TabClosed   * call s:on_tabclosed()
   autocmd QuickFixCmdPre  *vimgrep* let g:startify_locked = 1
   autocmd QuickFixCmdPost *vimgrep* let g:startify_locked = 0
 augroup END
@@ -40,6 +41,34 @@ function! s:on_quitpre() abort
     return
   endif
   call startify#keep_alive()
+endfunction
+
+function! s:on_tabclosed() abort
+  let l:updated = 0
+  if exists('*getbufinfo')
+    let l:bufnrs = map(getbufinfo({'buflisted': 1}), 'v:val.bufnr')
+  else
+    let l:bufnrs = filter(range(1, bufnr('$')), 'bufexists(v:val) && buflisted(v:val)')
+  endif
+  for l:bufnr in l:bufnrs
+    if !getbufvar(l:bufnr, 'startify_opened_file', 0)
+      continue
+    endif
+    let l:shown = 0
+    for l:tab in range(1, tabpagenr('$'))
+      if index(tabpagebuflist(l:tab), l:bufnr) != -1
+        let l:shown = 1
+        break
+      endif
+    endfor
+    if !l:shown
+      silent! execute 'bdelete' l:bufnr
+      let l:updated = 1
+    endif
+  endfor
+  if l:updated && exists('*lightline#update')
+    call lightline#update()
+  endif
 endfunction
 
 function! s:update_oldfiles(file)

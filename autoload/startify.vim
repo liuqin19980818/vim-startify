@@ -475,6 +475,11 @@ function! s:open_entry(entry) abort
   finally
     let a:entry.cmd = l:cmd
   endtry
+  let l:bufnr = bufnr(expand(a:entry.path))
+  if l:bufnr == -1
+    let l:bufnr = bufnr('%')
+  endif
+  call setbufvar(l:bufnr, 'startify_opened_file', 1)
 endfunction
 " modified by liuqin19980818 2024-10-01 end
 
