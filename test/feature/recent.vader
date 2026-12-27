@@ -1,0 +1,59 @@
+Before:
+  enew!
+  let g:test_oldfiles = copy(v:oldfiles)
+  let g:test_file_a = tempname()
+  let g:test_file_b = tempname()
+  call writefile(['a'], g:test_file_a)
+  call writefile(['b'], g:test_file_b)
+  let v:oldfiles = [g:test_file_b, g:test_file_a]
+
+After:
+  silent! tabonly!
+  silent! only!
+  silent! enew!
+  call delete(g:test_file_a)
+  call delete(g:test_file_b)
+  let v:oldfiles = g:test_oldfiles
+
+Execute (Saving a file moves it to the front of v:oldfiles):
+  execute 'edit ' . fnameescape(g:test_file_a)
+  call setline(1, 'changed')
+  write
+  let g:path = fnamemodify(resolve(g:test_file_a), ':p')
+  AssertEqual g:path, v:oldfiles[0]
+  AssertEqual 1, count(v:oldfiles, g:path)
+
+Execute (Saving a file does not create duplicate entries):
+  let g:path = fnamemodify(resolve(g:test_file_a), ':p')
+  let v:oldfiles = [g:test_file_b, g:path, g:path]
+  execute 'edit ' . fnameescape(g:test_file_a)
+  call setline(1, 'changed')
+  write
+  AssertEqual 1, count(v:oldfiles, g:path)
+  AssertEqual g:path, v:oldfiles[0]
+
+Execute (Unsaved changes do not reorder v:oldfiles):
+  let g:path_b = fnamemodify(resolve(g:test_file_b), ':p')
+  let g:path_a = fnamemodify(resolve(g:test_file_a), ':p')
+  let v:oldfiles = [g:path_b, g:path_a]
+  execute 'edit ' . fnameescape(g:test_file_a)
+  call setline(1, 'unsaved')
+  doautocmd TextChanged
+  AssertEqual g:path_b, v:oldfiles[0]
+
+Execute (Visible Startify buffer refreshes after saving):
+  let g:path_b = fnamemodify(resolve(g:test_file_b), ':p')
+  let g:path_a = fnamemodify(resolve(g:test_file_a), ':p')
+  let v:oldfiles = [g:path_b, g:path_a]
+  Startify
+  let g:startify_win = win_getid()
+  split
+  execute 'edit ' . fnameescape(g:test_file_a)
+  call setline(1, 'changed')
+  write
+  let g:lines = getbufline(winbufnr(g:startify_win), 1, '$')
+  let g:idx_a = match(g:lines, '\V' . escape(fnamemodify(g:test_file_a, ':t'), '\'))
+  let g:idx_b = match(g:lines, '\V' . escape(fnamemodify(g:test_file_b, ':t'), '\'))
+  Assert g:idx_a >= 0
+  Assert g:idx_b >= 0
+  Assert g:idx_a < g:idx_b

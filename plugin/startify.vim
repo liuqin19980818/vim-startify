@@ -18,9 +18,29 @@ endif
 augroup startify
   autocmd VimEnter    * nested call s:on_vimenter()
   autocmd VimLeavePre * nested call s:on_vimleavepre()
+  autocmd BufWritePost * call s:on_bufwritepost(expand('<afile>:p'))
+  autocmd QuitPre     * call s:on_quitpre()
   autocmd QuickFixCmdPre  *vimgrep* let g:startify_locked = 1
   autocmd QuickFixCmdPost *vimgrep* let g:startify_locked = 0
 augroup END
+
+function! s:on_bufwritepost(file) abort
+  if g:startify_locked || empty(a:file) || !&buflisted || &buftype !=# ''
+    return
+  endif
+  if !filereadable(a:file)
+    return
+  endif
+  call startify#update_recent(a:file)
+endfunction
+
+function! s:on_quitpre() abort
+  if get(g:, 'startify_quitting', 0)
+    let g:startify_quitting = 0
+    return
+  endif
+  call startify#keep_alive()
+endfunction
 
 function! s:update_oldfiles(file)
   if g:startify_locked || !exists('v:oldfiles')

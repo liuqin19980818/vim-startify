@@ -302,6 +302,10 @@ The number of files to list.
 Usually |v:oldfiles| only gets updated when Vim exits. Using this option updates
 it on-the-fly, so that :Startify is always up-to-date.
 
+Independently of this option, a file that is written is moved to the front of
+|v:oldfiles| and any visible Startify buffer is refreshed. Unsaved changes do
+not reorder the list.
+
 ------------------------------------------------------------------------------
                                                    *g:startify_session_autoload*
 >

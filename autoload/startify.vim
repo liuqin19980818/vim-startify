@@ -438,21 +438,20 @@ function! startify#open_buffers(...) abort
     if !empty(s:batchmode) && entry.type == 'file'
       call startify#set_mark(s:batchmode, a:1)
     else
-      " 使用 tabnew 打开缓冲区
-      execute 'tabnew ' . entry.path
+      call s:open_entry(entry)
     endif
     return
   endif
 
   let marked = filter(copy(b:startify.entries), 'v:val.marked')
   if empty(marked)  " open current entry
-    execute 'tabnew ' . b:startify.entries[line('.')].path
+    call s:open_entry(b:startify.entries[line('.')])
     return
   endif
 
   " Open all marked entries in new tabs.
   for entry in sort(values(marked), 's:sort_by_tick')
-    execute 'tabnew ' . entry.path
+    call s:open_entry(entry)
   endfor
 
   wincmd =
@@ -461,7 +460,93 @@ function! startify#open_buffers(...) abort
     doautocmd <nomodeline> User StartifyAllBuffersOpened
   endif
 endfunction
+
+" Open file entries in a new tab, but keep special and session entries working
+" as before (e.g. [q] <quit>).
+function! s:open_entry(entry) abort
+  if a:entry.type !=# 'file'
+    call s:open_buffer(a:entry)
+    return
+  endif
+  let l:cmd = a:entry.cmd
+  let a:entry.cmd = 'tabnew'
+  try
+    call s:open_buffer(a:entry)
+  finally
+    let a:entry.cmd = l:cmd
+  endtry
+endfunction
 " modified by liuqin19980818 2024-10-01 end
+
+" Function: #keep_alive {{{1
+" When the last window/tab would close Vim, keep Vim alive by showing Startify.
+function! startify#keep_alive() abort
+  if tabpagenr('$') != 1 || winnr('$') != 1
+    return
+  endif
+  if &modified && !&hidden
+    return
+  endif
+  if exists('*win_getid') && exists('*win_gotoid')
+    let l:winid = win_getid()
+    new
+    call startify#insane_in_the_membrane(0)
+    call win_gotoid(l:winid)
+  else
+    new
+    call startify#insane_in_the_membrane(0)
+    wincmd p
+  endif
+endfunction
+
+" Function: #update_recent {{{1
+" Move a saved file to the front of v:oldfiles and refresh visible Startify
+" buffers. Only call this for actual writes (BufWritePost), not for edits.
+function! startify#update_recent(file) abort
+  if !exists('v:oldfiles') || empty(a:file)
+    return
+  endif
+  let l:file = fnamemodify(resolve(a:file), ':p')
+  let l:new = [l:file]
+  for l:entry in v:oldfiles
+    if fnamemodify(resolve(l:entry), ':p') !=# l:file
+      call add(l:new, l:entry)
+    endif
+  endfor
+  let v:oldfiles = l:new
+  call startify#refresh()
+endfunction
+
+" Function: #refresh {{{1
+function! startify#refresh() abort
+  let l:bufs = filter(range(1, bufnr('$')),
+        \ 'bufexists(v:val) && getbufvar(v:val, "&filetype") ==# "startify"')
+  if empty(l:bufs)
+    return
+  endif
+  if exists('*win_findbuf') && exists('*win_execute')
+    for l:buf in l:bufs
+      for l:win in win_findbuf(l:buf)
+        call win_execute(l:win, 'call startify#refresh_current()')
+      endfor
+    endfor
+  elseif &filetype ==# 'startify'
+    call startify#refresh_current()
+  endif
+endfunction
+
+" Function: #refresh_current {{{1
+function! startify#refresh_current() abort
+  if &filetype !=# 'startify'
+    return
+  endif
+  let l:line = line('.')
+  let l:col = col('.')
+  Startify
+  if l:line <= line('$')
+    call cursor(l:line, l:col)
+  endif
+endfunction
 
 " Function: #pad {{{1
 function! startify#pad(lines) abort
@@ -1042,6 +1127,7 @@ function! s:close() abort
       bnext
     endif
   else
+    let g:startify_quitting = 1
     quit
   endif
 endfunction

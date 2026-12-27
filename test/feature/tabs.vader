@@ -1,0 +1,29 @@
+Before:
+  silent! tabonly!
+  silent! only!
+  enew!
+  let g:test_oldfiles = copy(v:oldfiles)
+  let g:test_file = tempname()
+  call writefile(['x'], g:test_file)
+  let v:oldfiles = [g:test_file]
+
+After:
+  silent! tabonly!
+  silent! only!
+  silent! enew!
+  call delete(g:test_file)
+  let v:oldfiles = g:test_oldfiles
+
+Execute (Opening a file entry from Startify opens it in a new tab):
+  Startify
+  let g:tabs = tabpagenr('$')
+  let g:line = 0
+  for [g:l, g:e] in items(b:startify.entries)
+    if g:e.type ==# 'file'
+      let g:line = str2nr(g:l)
+      break
+    endif
+  endfor
+  Assert g:line > 0
+  call startify#open_buffers(g:line)
+  AssertEqual g:tabs + 1, tabpagenr('$')
